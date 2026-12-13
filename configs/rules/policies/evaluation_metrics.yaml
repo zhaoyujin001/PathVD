@@ -1,0 +1,194 @@
+evaluation_metrics:
+  # ---- L1: Anchor-level metrics ----
+  anchor:
+    repo_anchor_count:
+      definition: Total anchors recorded in global_anchor_index.json per repo
+      breakdown_by:
+      - kind                # source / sink / transform / sanitizer / structural / state_event
+      - rule_pack
+      - confidence
+    target_neighborhood_anchor_hit_rate:
+      definition: Fraction of targets whose caller/target/callee neighborhood
+        contains at least one relevant rule-based anchor
+      filter: target_relevant_only
+    rule_anchor_precision_sample:
+      definition: On a manually-labeled subset, fraction of rule-based anchors
+        that are semantically valid (not e.g. logging-only formatters)
+      sample_size_min: 50
+    structural_anchor_density:
+      definition: Average count of structural anchors per function in target
+        neighborhoods (sanity check; high density usually means noise)
+
+  # ---- L2: Pair-level metrics ----
+  pair:
+    candidate_pair_count_per_target:
+      definition: Number of (source, sink) pairs after pairing_rules and before
+        target-relevance filter
+      breakdown_by:
+      - query_mode
+    pair_after_target_relevance_count:
+      definition: Pairs surviving target_relevance.valid_pair_must_satisfy_one
+    pair_target_relevance_filter_ratio:
+      definition: 1 - (pair_after_target_relevance / candidate_pair_count)
+      interpretation: Higher = stronger pruning; should not approach 1.0 (would mean nothing survives)
+    pair_compat_breakdown:
+      report_per_pair_id: true
+      report_per_query_mode: true
+
+  # ---- L3: Path-level metrics ----
+  path:
+    path_hit_rate:
+      definition: Fraction of targets with at least one validated source-to-sink
+        path crossing target boundary
+    paths_per_target_distribution:
+      definition: Histogram of path counts per target after dedup; expect caps
+        from path_search_policy.max_paths_per_target
+    average_path_length:
+      definition: Mean number of CPG nodes on validated paths (after dedup)
+    path_validity_rejection_breakdown:
+      report_by:
+      - no_target_relevance
+      - sink_not_danger_location
+      - source_sink_kind_incompatible
+      - path_contains_only_logging_or_debug
+      - path_length_exceeds_budget_without_endpoint_summary
+
+  # ---- L4: Deep-path metrics ----
+  deep_path:
+    triggered_deep_path_fraction:
+      definition: Fraction of paths where at least one deep_path_triggers
+        condition fired (i.e. path needed binding-chain compression)
+    expand_vs_search_depth_distribution:
+      report:
+      - max_observed_d_expand
+      - max_observed_d_search
+      - paths_clipped_by_d_search
+    deep_endpoint_recovery_rate:
+      definition: For paths that exceed d_expand, fraction where a coherent
+        endpoint code + binding chain could still be reconstructed
+    wrapper_chain_collapse_count:
+      definition: Number of paths where wrapper_chain_collapse (dedup_policy)
+        replaced an N-hop wrapper segment with binding+transform chain
+
+  # ---- L5: Slice-level metrics ----
+  slice:
+    slice_reduction_ratio:
+      definition: 1 - sliced_LOC / full_context_LOC
+      computed_per: target
+    syntax_validity_pass_rate:
+      definition: Fraction of slices that still parse (preserve_syntax_validity)
+    interactor_inclusion_rate:
+      report_per_strong_interactor:
+      - actual_formal_binding
+      - return_receiver_binding
+      - sink_argument_definition
+      - source_object_definition
+      - sanitizer_or_guard
+      - error_cleanup_label
+      - state_event_same_object
+    discarded_node_breakdown:
+      report_by:
+      - logging_only
+      - debug_only
+      - statistics_only
+      - formatting_only_without_dependency
+
+  # ---- L6: Evidence-summary metrics ----
+  evidence:
+    required_items_present:
+    - source
+    - sink
+    - danger_location
+    - binding
+    - guard_or_missing_guard
+    summary_field_completeness:
+      report_per_summary_kind:
+      - caller_evidence
+      - callee_evidence
+      - target_evidence
+      - deep_path_summary
+    label_leakage_violation_count:
+      definition: Count of summaries containing forbidden tokens
+        from position_aware_injection.label_leakage_control
+      forbidden_tokens:
+      - vulnerable
+      - benign
+      - safe
+      - CVE
+      acceptable_threshold: 0
+    injection_position_correctness:
+      report:
+      - caller_summary_at_function_entry
+      - callee_summary_immediately_before_callsite
+      - deep_summary_near_related_boundary
+
+  # ---- L7: Downstream detection metrics ----
+  downstream_detection:
+    baselines:
+    - target_only
+    - target_plus_full_context
+    - target_plus_function_summary           # VulnSC-style function summary
+    - target_plus_evidence_summary           # this work
+    detectors:
+    - codebert
+    - unixcoder
+    - llm_zero_shot
+    - llm_few_shot
+    primary_metrics:
+    - precision
+    - recall
+    - f1
+    - mcc
+    - pr_auc
+    secondary_metrics:
+    - inference_latency_ms_per_target
+    - input_token_count_distribution
+    cwe_breakdown:
+      enabled: true
+      buckets:
+      - CWE-119_120_787_125          # buffer family
+      - CWE-190_191_680              # integer family
+      - CWE-476                      # null deref
+      - CWE-415_416                  # free family
+      - CWE-78_77                    # command injection
+      - CWE-22_73                    # path traversal
+      - CWE-134                      # format string
+      - other
+
+  # ---- L8: LLM-related metrics ----
+  llm:
+    llm_call_count_per_target:
+      max_allowed: 5                 # see llm_completion.max_llm_calls_per_target
+    llm_trigger_breakdown:
+      report_per_trigger_id: true
+    llm_anchor_validation_rate:
+      definition: Fraction of LLM-proposed anchors that pass cpg_grounding +
+        target_relation + role_compatibility checks
+    llm_anchor_promotion_rate:
+      definition: Fraction of validated LLM anchors that ultimately participate
+        in a path or a guard fact in evidence summary
+    llm_contradiction_rate:
+      definition: Fraction of LLM outputs discarded due to contradicts_static_facts
+      acceptable_threshold: 0.1
+    cost:
+      report:
+      - total_input_tokens
+      - total_output_tokens
+      - estimated_usd
+
+  # ---- Reporting protocol ----
+  reporting:
+    aggregate_levels:
+    - per_target
+    - per_cwe
+    - per_repo
+    - overall
+    require_baselines_in_table: true
+    require_ablation:
+    - api_only
+    - api_plus_structural
+    - full_evidence_pipeline           # see index.yaml.recommended_experiment_profiles
+    - no_llm_completion
+    - no_deep_path_handling
+    confidence_interval: bootstrap_95
+

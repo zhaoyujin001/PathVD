@@ -1,0 +1,193 @@
+# =============================================================================
+# Cross_Func_VD - default configuration
+# All paths are interpreted relative to the project root unless absolute.
+# =============================================================================
+
+dataset:
+  name: bigvul
+  csv_path: /mnt/d/datasets/bigvul/MSR_data_cleaned.csv
+
+  # Stream-read in chunks (the CSV is ~11GB, won't fit in RAM as a whole).
+  chunk_size: 5000
+
+  # Drop heavyweight columns we don't need for Phase 0 to save memory.
+  # Keep `func_before` because Phase 1+ needs it to locate the target function.
+  # Keep `project_before` / `project_after` because they embed the file path
+  # (`f=<path>` query param) — used as fallback when `file_name` is NaN.
+  drop_columns:
+    - patch
+    - commit_message
+    - Summary
+    - func_after
+    - vul_func_with_fix
+
+  # Optional project filter (empty = no filter). Useful for smoke testing
+  # on small projects before scaling up.
+  projects: []
+
+  # Optional label filter: 0 = non-vuln only, 1 = vuln only, null = all.
+  label_filter: null
+
+  # BigVul commit_id is the fix commit. Use commit_id^ (parent, contains the
+  # vulnerability, aligns with func_before).
+  use_parent_commit: true
+
+
+repo:
+  # Mirror-clone destination (one mirror per project).
+  cache_dir: data/repos
+
+  # Per-sample worktrees (one per (project, commit_id)).
+  worktree_dir: data/worktrees
+
+  # Remove worktree after each sample's CPG is built (saves disk).
+  cleanup_worktree: false
+
+  # Per-network-op timeout in seconds (for clone / fetch / worktree-add).
+  clone_timeout: 1800
+
+  # HTTP/HTTPS proxy. Empty = direct.
+  # If you need a proxy from WSL, point to the Windows host IP, NOT 127.0.0.1.
+  # Example: "http://172.28.0.1:7890"
+  http_proxy: ""
+  https_proxy: ""
+
+  # Curated project name -> git URL mapping yaml.
+  project_repos_yaml: configs/project_repos.yaml
+
+
+joern:
+  # joern-parse executable; assumed to be on PATH.
+  joern_parse_bin: joern-parse
+
+  # joern REPL/script runner; used for post-parse artifact export
+  # (call_graph.json + function_index.json). Assumed to be on PATH.
+  joern_bin: joern
+
+  # Pass to JVM as -Xmx; tune to host memory (16G WSL -> 10g, 64G server -> 32g).
+  jvm_max_heap: 10g
+
+  # Per-sample CPG build timeout, seconds.
+  build_timeout: 1800
+
+  # Per-CPG artifact-export timeout, seconds. The script just walks the CPG
+  # so it's much faster than the parse itself.
+  artifact_export_timeout: 600
+
+  # Per-CPG anchor-indexing timeout, seconds. Comparable to the export step
+  # in cost (one CPG walk over the rule pack); 600s is generous.
+  anchor_index_timeout: 600
+
+  # Export target-bounded interprocedural value-flow summaries before a
+  # temporary CPG is deleted. Kept separate from the normal artifact export
+  # timeout because Joern data-flow queries are more expensive than graph walks.
+  deep_flow_export_timeout: 900
+
+  # Frontend selection (null = let joern auto-detect; "c" forces c2cpg).
+  language: null
+
+  # Extra args appended verbatim to joern-parse.
+  extra_args: []
+
+
+cpg:
+  # Where final CPG artifacts go.
+  output_dir: outputs/cpg
+
+  # Three-tier fallback policy:
+  #   L1 = whole repo, L2 = directory of file_name, L3 = single file.
+  enable_fallback: true
+
+  # Stop after which tier (inclusive). One of L1, L2, L3.
+  max_fallback_tier: L3
+
+  # Joern script that derives call_graph.json + function_index.json from the
+  # parsed CPG. Set to null to skip the export (CPG only, faster).
+  artifact_export_script: scripts/export_cpg_artifacts.sc
+
+  # Joern script that produces global_anchor_index.json (Phase 0 Step 0.4).
+  # Together with rules_dir, this enables anchor indexing. Set either to
+  # null to skip; downstream phases will then degrade to a no-op anchor
+  # lookup (fewer false positives, fewer paths found).
+  anchor_index_script: scripts/index_anchors.sc
+
+  # Validated rule pack root. Loaded once at startup; a malformed pack
+  # raises a pydantic ValidationError before any CPG is touched.
+  rules_dir: configs/rules
+
+
+pipeline:
+  manifest_path: outputs/cpg/manifest.json
+
+  # Append-only reverse index: one JSON line per processed sample, mapping
+  # sample_id -> cpg_key + locator metadata (file_path / func_name / label / ...).
+  # Phase 1+ reads this to find each sample's CPG in O(1).
+  samples_index_path: outputs/samples_index.jsonl
+
+  failed_log_path: outputs/cpg/failed.jsonl
+  log_dir: outputs/logs
+
+
+# Phase 1 — cross-function target package extraction.
+#
+# For each sample we emit four JSON files under
+# `output_dir/<sample_id>/`:
+#   - target_info.json
+#   - candidate_callers.json
+#   - candidate_callees.json
+#   - target_related_anchors.json
+# Inputs are Phase 0 artifacts only: function_index / call_graph /
+# global_anchor_index.
+subgraph:
+  output_dir: outputs/targets
+
+  # BFS depth, asymmetric per design doc §5.3:
+  #   caller_depth = 2     (D_expand toward target)
+  #   callee_depth = 3     (D_expand away from target)
+  # D_search is intentionally NOT applied here; deeper exploration is
+  # demand-driven and lives in Phase 3 (path search).
+  caller_depth: 2
+  callee_depth: 3
+
+  # Fan-out caps. Default null = no truncation. Caps are an engineering
+  # escape hatch reserved for ablation runs; the design-doc strategy for
+  # hubs (e.g. tcpdump's tok2str with 345 callers) is binding-chain
+  # compression in Phase 3+, not silent cap-and-drop here. When set,
+  # `truncated=true` flips on the relevant candidate_*.json so audits
+  # can spot it.
+  max_neighbors_per_level: null
+  max_neighbors_total: null
+
+
+# Phase 2 — source/sink candidate pairing.
+pairing:
+  output_dir: outputs/pairs
+
+
+# Phase 3 — target-aware cross-function evidence path search.
+evidence_path:
+  output_dir: outputs/evidence_paths
+  prefer_cross_function: true
+
+resolved_evidence_path:
+  output_dir: outputs/resolved_evidence_paths
+
+
+# Phase 4 — path-driven slicing from existing Phase 0 worktrees.
+slicing:
+  output_dir: outputs/slices
+  worktree_root: data/worktrees
+  context_lines: 2
+  max_segments_per_path: 8
+  max_paths_per_sample: null
+  verified_only: true
+
+evidence_summary:
+  output_dir: outputs/evidence_summaries
+  worktree_root: data/worktrees
+  emit_debug_artifacts: false
+  emit_enhanced_target: false
+
+
+logging:
+  level: INFO

@@ -1,0 +1,129 @@
+producers:
+- id: prod_alloc_may_null
+  rule_pack: core_memory
+  cwe:
+  - CWE-476
+  - CWE-401
+  kind: alloc_may_null
+  value_kinds:
+  - may_null_pointer
+  - allocated_object
+  confidence: medium
+  query_mode: nullness
+  apis:
+  - name: malloc
+    output: return
+    size_args:
+    - 0
+  - name: calloc
+    output: return
+    size_expr: arg0 * arg1
+  - name: realloc
+    output: return
+    size_args:
+    - 1
+  - name: reallocarray
+    output: return
+    size_expr: arg1 * arg2
+  - name: aligned_alloc
+    output: return
+    size_args:
+    - 1
+  - name: posix_memalign
+    output: arg_pointee
+    index: 0
+  - name: strdup
+    output: return
+    source_arg: 0
+  - name: strndup
+    output: return
+    source_arg: 0
+    size_arg: 1
+  - name: kmalloc
+    output: return
+    size_args:
+    - 0
+  - name: kzalloc
+    output: return
+    size_args:
+    - 0
+  - name: kcalloc
+    output: return
+    size_expr: arg0 * arg1
+  - name: krealloc
+    output: return
+    size_args:
+    - 1
+  - name: kmalloc_array
+    output: return
+    size_expr: arg0 * arg1
+  - name: vmalloc
+    output: return
+    size_args:
+    - 0
+  - name: vzalloc
+    output: return
+    size_args:
+    - 0
+  - name: kvmalloc
+    output: return
+    size_args:
+    - 0
+  - name: kvzalloc
+    output: return
+    size_args:
+    - 0
+  - name: kmem_cache_alloc
+    output: return
+  - name: kmem_cache_zalloc
+    output: return
+  - name: alloc_pages
+    output: return
+  - name: alloc_skb
+    output: return
+  - name: g_malloc
+    output: return
+  - name: g_malloc0
+    output: return
+  - name: g_try_malloc
+    output: return
+  - name: <operator>.new
+    output: return
+    match_via: cxx_operator
+  - name: <operator>.new[]
+    output: return
+    match_via: cxx_operator
+  - name: operator new
+    output: return
+    match_via: cxx_overload
+  - name: operator new[]
+    output: return
+    match_via: cxx_overload
+- id: prod_error_return
+  rule_pack: kernel
+  cwe:
+  - CWE-476
+  - CWE-252
+  kind: error_may_return
+  value_kinds:
+  - error_pointer
+  - may_null_pointer
+  confidence: medium
+  query_mode: nullness
+  apis:
+  - name: ERR_PTR
+    output: return
+  - name: ERR_CAST
+    output: return
+  - name: PTR_ERR
+    output: return
+    value_kinds:
+    - external_integer
+  - name: PTR_ERR_OR_ZERO
+    output: return
+    value_kinds:
+    - external_integer
+  structural_patterns:
+  - function returns pointer AND contains 'return NULL'
+  - function returns pointer AND contains 'return ERR_PTR(...)'
+  - function returns int AND contains 'return -E[A-Z0-9_]+'

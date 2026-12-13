@@ -1,0 +1,248 @@
+transforms:
+- id: trans_byte_order_conv
+  rule_pack: core_memory
+  kind: numeric_transform
+  value_kinds:
+  - external_integer
+  - length_value
+  - index_value
+  confidence: high
+  preserves_taint: true
+  query_mode: dataflow
+  apis:
+  # --- inbound: network/le/be -> host ---
+  - name: ntohl
+    input: arg0
+    output: return
+  - name: ntohs
+    input: arg0
+    output: return
+  - name: ntohll
+    input: arg0
+    output: return
+  - name: be16_to_cpu
+    input: arg0
+    output: return
+  - name: be32_to_cpu
+    input: arg0
+    output: return
+  - name: be64_to_cpu
+    input: arg0
+    output: return
+  - name: le16_to_cpu
+    input: arg0
+    output: return
+  - name: le32_to_cpu
+    input: arg0
+    output: return
+  - name: le64_to_cpu
+    input: arg0
+    output: return
+  - name: be16_to_cpup
+    input: arg0_pointee
+    output: return
+  - name: be32_to_cpup
+    input: arg0_pointee
+    output: return
+  - name: be64_to_cpup
+    input: arg0_pointee
+    output: return
+  - name: le16_to_cpup
+    input: arg0_pointee
+    output: return
+  - name: le32_to_cpup
+    input: arg0_pointee
+    output: return
+  - name: le64_to_cpup
+    input: arg0_pointee
+    output: return
+  # --- outbound: host -> network/le/be (taint propagation symmetric) ---
+  - name: htonl
+    input: arg0
+    output: return
+  - name: htons
+    input: arg0
+    output: return
+  - name: htonll
+    input: arg0
+    output: return
+  - name: cpu_to_be16
+    input: arg0
+    output: return
+  - name: cpu_to_be32
+    input: arg0
+    output: return
+  - name: cpu_to_be64
+    input: arg0
+    output: return
+  - name: cpu_to_le16
+    input: arg0
+    output: return
+  - name: cpu_to_le32
+    input: arg0
+    output: return
+  - name: cpu_to_le64
+    input: arg0
+    output: return
+  # --- generic byte swap ---
+  - name: bswap_16
+    input: arg0
+    output: return
+  - name: bswap_32
+    input: arg0
+    output: return
+  - name: bswap_64
+    input: arg0
+    output: return
+  - name: __builtin_bswap16
+    input: arg0
+    output: return
+  - name: __builtin_bswap32
+    input: arg0
+    output: return
+  - name: __builtin_bswap64
+    input: arg0
+    output: return
+  - name: swab16
+    input: arg0
+    output: return
+  - name: swab32
+    input: arg0
+    output: return
+  - name: swab64
+    input: arg0
+    output: return
+  # --- unaligned load helpers ---
+  - name: get_unaligned
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_le16
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_le32
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_le64
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_be16
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_be32
+    input: arg0_pointee
+    output: return
+  - name: get_unaligned_be64
+    input: arg0_pointee
+    output: return
+  # --- unaligned store helpers (output side: writes pointee) ---
+  - name: put_unaligned
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_le16
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_le32
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_le64
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_be16
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_be32
+    input: arg0
+    output: arg1_pointee
+  - name: put_unaligned_be64
+    input: arg0
+    output: arg1_pointee
+- id: trans_string_length
+  rule_pack: core_memory
+  kind: derived_length
+  value_kinds:
+  - length_value
+  confidence: high
+  preserves_taint: derived
+  query_mode: dataflow
+  apis:
+  - name: strlen
+    input: arg0
+    output: return
+  - name: strnlen
+    input: arg0
+    output: return
+  - name: wcslen
+    input: arg0
+    output: return
+  - name: wcsnlen
+    input: arg0
+    output: return
+- id: trans_copy_to_new_object
+  rule_pack: core_memory
+  kind: copy_to_new_allocation
+  preserves_taint: true
+  query_mode: dataflow
+  apis:
+  - name: strdup
+    input: arg0
+    output: return
+  - name: strndup
+    input: arg0
+    output: return
+  - name: kstrdup
+    input: arg0
+    output: return
+  - name: memdup
+    input: arg0_pointee
+    output: return
+  - name: memdup_user
+    input: arg0_pointee
+    output: return
+  - name: vmemdup_user
+    input: arg0_pointee
+    output: return
+  - name: strndup_user
+    input: arg0_pointee
+    output: return
+- id: trans_numeric_arithmetic
+  rule_pack: structural
+  kind: arithmetic_transform
+  preserves_taint: true
+  query_mode: structural
+  joern_match:
+    call_names:
+    - <operator>.addition
+    - <operator>.subtraction
+    - <operator>.multiplication
+    - <operator>.division
+    - <operator>.modulo
+    - <operator>.shiftLeft
+    - <operator>.shiftRight
+  keep_if:
+  - result_flows_to_alloc_size
+  - result_flows_to_copy_size
+  - result_flows_to_array_index
+  - result_flows_to_pointer_offset
+  - result_flows_to_loop_bound
+- id: trans_cast_field_extract
+  rule_pack: structural
+  kind: cast_or_field_extract
+  preserves_taint: true
+  query_mode: structural
+  joern_match:
+    call_names:
+    - <operator>.cast
+    - <operator>.fieldAccess
+    - <operator>.indirectFieldAccess
+- id: prop_array_element
+  rule_pack: structural
+  kind: array_element_propagator
+  query_mode: structural
+  joern_match:
+    call_names:
+    - <operator>.indexAccess
+  propagation_forms:
+  - value -> array[index] when assignment writes array element
+  - array[index] -> use when array element is read
+  - array -> callee.formal when array base is passed
+  - array[index] -> callee.formal when element address/value is passed

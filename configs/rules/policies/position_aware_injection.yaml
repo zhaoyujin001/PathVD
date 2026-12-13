@@ -1,0 +1,20 @@
+position_aware_injection:
+  caller_summary:
+    placement: target_function_entry
+    max_items: 3
+    purpose: Explain where target parameters come from and what caller-side checks exist.
+  callee_summary:
+    placement: before_corresponding_callsite
+    max_items_per_callsite: 2
+    purpose: Explain hidden downstream sink or side effect behind this call.
+  deep_path_summary:
+    placement: compact_comment_near_related_boundary
+    include_binding_chain: true
+    include_endpoint_code_refs: true
+  label_leakage_control:
+    forbid_direct_labels:
+    - vulnerable
+    - benign
+    - safe
+    - CVE
+    prefer_evidence_phrasing: true

@@ -1,0 +1,47 @@
+vuln_rules:
+  version: '0.3'
+  description: Modular rule-pack layout for target-function-centered source-to-sink evidence extraction.
+  load_order:
+  - meta/metadata.yaml
+  - meta/schema.yaml
+  - meta/rule_packs.yaml
+  - anchors/sources.yaml
+  - anchors/producers.yaml
+  - anchors/transforms.yaml
+  - anchors/sanitizers.yaml
+  - anchors/sinks.yaml
+  - anchors/structural_anchors.yaml
+  - anchors/state_events.yaml
+  - anchors/state_pair_patterns.yaml
+  - anchors/standalone_misuse.yaml
+  - policies/pairing_rules.yaml
+  - policies/target_relevance.yaml
+  - policies/path_search_policy.yaml
+  - policies/wrapper_recognition.yaml
+  - policies/llm_completion.yaml
+  - policies/dedup_policy.yaml
+  - policies/ranking_policy.yaml
+  - policies/slice_seed_policy.yaml
+  - policies/summary_fields.yaml
+  - policies/position_aware_injection.yaml
+  - policies/evaluation_metrics.yaml
+  recommended_experiment_profiles:
+    api_only:
+    - anchors/sources.yaml
+    - anchors/producers.yaml
+    - anchors/transforms.yaml
+    - anchors/sinks.yaml
+    - policies/pairing_rules.yaml
+    - policies/target_relevance.yaml
+    - policies/path_search_policy.yaml
+    api_plus_structural:
+    - anchors/sources.yaml
+    - anchors/producers.yaml
+    - anchors/transforms.yaml
+    - anchors/sinks.yaml
+    - anchors/structural_anchors.yaml
+    - policies/pairing_rules.yaml
+    - policies/target_relevance.yaml
+    - policies/path_search_policy.yaml
+    full_evidence_pipeline:
+    - all files in load_order

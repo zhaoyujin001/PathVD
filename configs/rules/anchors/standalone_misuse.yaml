@@ -1,0 +1,46 @@
+standalone_misuse:
+- id: misuse_weak_crypto
+  rule_pack: crypto_random
+  cwe:
+  - CWE-327
+  - CWE-328
+  danger_kind: weak_cryptography
+  confidence: medium
+  query_mode: standalone_api
+  apis:
+  - MD5_Init
+  - MD5_Update
+  - MD5
+  - SHA1_Init
+  - SHA1_Update
+  - SHA1
+  - EVP_md5
+  - EVP_sha1
+  - DES_set_key
+  - DES_ecb_encrypt
+  - RC4_set_key
+  - RC4
+  - EVP_des_cbc
+  - EVP_rc4
+- id: misuse_weak_random
+  rule_pack: crypto_random
+  cwe:
+  - CWE-330
+  - CWE-338
+  - CWE-337
+  danger_kind: weak_random_or_seed
+  confidence: medium
+  query_mode: standalone_api
+  apis:
+  - rand
+  - random
+  - lrand48
+  - nrand48
+  - drand48
+  - erand48
+  - srand
+  - srandom
+  - time
+  - gettimeofday
+  - clock
+  - getpid

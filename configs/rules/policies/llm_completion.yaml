@@ -1,0 +1,85 @@
+llm_completion:
+  enabled: true
+  role: evidence_gap_resolver
+  not_a_vulnerability_oracle: true
+  max_llm_calls_per_target: 5
+  trigger_threshold: 4
+  triggers:
+  - id: anchor_gap
+    weight: 1
+    condition: no_source_or_no_sink_in_target_neighborhood
+    task: anchor_completion
+  - id: pairing_gap
+    weight: 2
+    condition: anchors_exist_but_no_compatible_pair
+    task: anchor_role_refinement
+  - id: path_gap
+    weight: 4
+    condition: compatible_pair_exists_but_no_reachable_path
+    task: propagation_completion
+  - id: boundary_gap
+    weight: 4
+    condition: path_reaches_call_boundary_but_actual_formal_or_return_binding_missing
+    task: boundary_binding_completion
+  - id: wrapper_gap
+    weight: 4
+    condition: unknown_callee_receives_target_critical_value_or_unknown_caller_forwards_source
+    task: wrapper_summary_extraction
+  - id: guard_gap
+    weight: 3
+    condition: path_exists_but_guard_or_sanitizer_semantics_unknown
+    task: guard_semantics_completion
+  - id: structural_risk_gap
+    weight: 3
+    condition: array_pointer_arithmetic_anchor_exists_without_clear_source_sink_pair
+    task: structural_anchor_role_completion
+  - id: low_confidence_path
+    weight: 2
+    condition: path_uses_only_low_confidence_formal_param_or_global_source
+    task: evidence_refinement
+  trigger_stages:
+    anchor_stage:
+    - anchor_gap
+    - structural_risk_gap
+    - wrapper_gap
+    path_stage:
+    - pairing_gap
+    - path_gap
+    - boundary_gap
+    - wrapper_gap
+    pre_summary_stage:
+    - guard_gap
+    - low_confidence_path
+  output_schema:
+    required_fields:
+    - role
+    - function
+    - line
+    - variable_or_expression
+    - api_or_operation
+    - evidence_reason
+    - confidence
+    allowed_roles:
+    - source_candidate
+    - sink_candidate
+    - transform_candidate
+    - propagator_candidate
+    - sanitizer_candidate
+    - state_event_candidate
+    - wrapper_candidate
+    - irrelevant
+  validation:
+    required:
+    - maps_to_cpg_node
+    - type_compatible_with_role
+    - target_relevance_satisfied
+    - participates_in_pairing_or_path_or_guard_fact
+    discard_if:
+    - no_cpg_grounding
+    - no_target_relation
+    - unsupported_free_text_only
+    - contradicts_static_facts
+    confidence_policy:
+      rule_anchor: high
+      llm_validated_anchor: medium
+      llm_unvalidated_anchor: discard

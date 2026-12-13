@@ -1,0 +1,115 @@
+pairing_rules:
+- id: pair_external_to_memory_safety
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  source_value_kinds:
+  - external_bytes
+  - external_buffer
+  - external_integer
+  - length_value
+  - size_value
+  - index_value
+  - param_value
+  sink_danger_kinds:
+  - memory_copy_size
+  - memory_size_use
+  - read_buffer_size
+  - incorrect_size
+  - allocation_size
+  - oob_access
+  - pointer_arithmetic
+  - integer_overflow
+  require_target_relation: true
+- id: pair_string_to_external_effect
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - path_string
+  - command_string
+  - format_string
+  - sql_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - command_injection
+  - path_traversal
+  - format_string
+  - sql_injection
+  require_target_relation: true
+- id: pair_maynull_to_deref
+  query_mode: nullness
+  confidence: medium
+  source_kinds:
+  - alloc_may_null
+  - error_may_return
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - may_null_pointer
+  - error_pointer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - null_or_oob_deref
+  require_same_object_or_binding: true
+  require_target_relation: true
+- id: pair_free_to_later_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - free
+  - ref_dec
+  - close
+  sink_events:
+  - use
+  - free
+  - close
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+- id: pair_lock_state
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - lock
+  - unlock
+  sink_events:
+  - unlock
+  - lock
+  require_same_object: true
+  require_state_reasoning: true
+  require_target_relation: true
+- id: pair_structural_without_api
+  query_mode: structural
+  confidence: low
+  source_kinds:
+  - boundary_param
+  - global_read
+  - parser_output
+  - protocol_field_read
+  sink_danger_kinds:
+  - oob_access
+  - null_or_oob_deref
+  - integer_overflow
+  - divide_by_zero
+  - type_confusion_or_truncation
+  require_target_relation: true
+  trigger_llm_if_pair_unclear: true

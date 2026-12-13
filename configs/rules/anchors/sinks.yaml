@@ -1,0 +1,748 @@
+sinks:
+- id: sink_memcpy_family
+  rule_pack: core_memory
+  cwe:
+  - CWE-119
+  - CWE-120
+  - CWE-787
+  - CWE-125
+  danger_kind: memory_copy_size
+  required_value_kinds:
+  - length_value
+  - size_value
+  - external_integer
+  - param_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: memcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: memmove
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: bcopy
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      src: 0
+      dst: 1
+  - name: mempcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: wmemcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: count
+    related_locations:
+      dst: 0
+      src: 1
+  - name: wmemmove
+    danger_location:
+      type: arg
+      index: 2
+      role: count
+    related_locations:
+      dst: 0
+      src: 1
+  - name: __memcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: __builtin_memcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: __builtin_memmove
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: copy_to_user
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst_user: 0
+      src_kernel: 1
+  - name: __copy_to_user
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst_user: 0
+      src_kernel: 1
+  - name: __memcpy_chk
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+      object_size: 3
+  - name: __memmove_chk
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src: 1
+      object_size: 3
+- id: sink_strcpy_unbounded
+  rule_pack: core_memory
+  cwe:
+  - CWE-119
+  - CWE-120
+  - CWE-787
+  danger_kind: unbounded_string
+  required_value_kinds:
+  - external_string
+  - param_value
+  - global_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: strcpy
+    danger_location:
+      type: arg
+      index: 1
+      role: source_string
+    related_locations:
+      dst: 0
+  - name: stpcpy
+    danger_location:
+      type: arg
+      index: 1
+      role: source_string
+    related_locations:
+      dst: 0
+  - name: strcat
+    danger_location:
+      type: arg
+      index: 1
+      role: append_string
+    related_locations:
+      dst: 0
+  - name: wcscpy
+    danger_location:
+      type: arg
+      index: 1
+      role: source_string
+    related_locations:
+      dst: 0
+  - name: wcscat
+    danger_location:
+      type: arg
+      index: 1
+      role: append_string
+    related_locations:
+      dst: 0
+  - name: gets
+    danger_location:
+      type: arg
+      index: 0
+      role: dst
+    note: unbounded input into destination
+  - name: __strcpy_chk
+    danger_location:
+      type: arg
+      index: 1
+      role: source_string
+    related_locations:
+      dst: 0
+      object_size: 2
+- id: sink_strncpy_bounded_size
+  rule_pack: core_memory
+  cwe:
+  - CWE-119
+  - CWE-787
+  - CWE-131
+  danger_kind: incorrect_size
+  required_value_kinds:
+  - length_value
+  - size_value
+  - external_integer
+  - param_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: strncpy
+    danger_location:
+      type: arg
+      index: 2
+      role: count
+    related_locations:
+      dst: 0
+      src: 1
+  - name: strncat
+    danger_location:
+      type: arg
+      index: 2
+      role: count
+    related_locations:
+      dst: 0
+      src: 1
+  - name: stpncpy
+    danger_location:
+      type: arg
+      index: 2
+      role: count
+    related_locations:
+      dst: 0
+      src: 1
+  - name: strlcpy
+    danger_location:
+      type: arg
+      index: 2
+      role: dst_size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: strlcat
+    danger_location:
+      type: arg
+      index: 2
+      role: dst_size
+    related_locations:
+      dst: 0
+      src: 1
+  - name: memcpy_s
+    danger_location:
+      type: arg
+      index: 3
+      role: count
+    related_locations:
+      dst: 0
+      dst_size: 1
+      src: 2
+  - name: strncpy_s
+    danger_location:
+      type: arg
+      index: 3
+      role: count
+    related_locations:
+      dst: 0
+      dst_size: 1
+      src: 2
+  - name: strncat_s
+    danger_location:
+      type: arg
+      index: 3
+      role: count
+    related_locations:
+      dst: 0
+      dst_size: 1
+      src: 2
+- id: sink_read_into_buffer
+  rule_pack: core_memory
+  cwe:
+  - CWE-119
+  - CWE-787
+  danger_kind: read_buffer_size
+  required_value_kinds:
+  - length_value
+  - size_value
+  - external_integer
+  - param_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: read
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 1
+  - name: pread
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 1
+  - name: fread
+    danger_location:
+      type: derived_expression
+      expression: arg1 * arg2
+      role: size
+    related_locations:
+      dst: 0
+      elem_size: 1
+      count: 2
+  - name: recv
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 1
+  - name: recvfrom
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 1
+  - name: recvmsg
+    danger_location:
+      type: arg_field_pointee
+      index: 1
+      field_path: msg_iov[*].iov_len
+      role: size
+  - name: copy_from_user
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src_user: 1
+  - name: __copy_from_user
+    danger_location:
+      type: arg
+      index: 2
+      role: size
+    related_locations:
+      dst: 0
+      src_user: 1
+- id: sink_format_string
+  rule_pack: injection
+  cwe:
+  - CWE-134
+  danger_kind: format_string
+  required_value_kinds:
+  - format_string
+  - external_string
+  - param_value
+  - global_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: printf
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: vprintf
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: fprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+  - name: vfprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+  - name: sprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+    related_locations:
+      dst: 0
+  - name: vsprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+    related_locations:
+      dst: 0
+  - name: snprintf
+    danger_location:
+      type: arg
+      index: 2
+      role: format
+    related_locations:
+      dst: 0
+      size: 1
+  - name: vsnprintf
+    danger_location:
+      type: arg
+      index: 2
+      role: format
+    related_locations:
+      dst: 0
+      size: 1
+  - name: asprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+    related_locations:
+      dst_ptr: 0
+  - name: vasprintf
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+    related_locations:
+      dst_ptr: 0
+  - name: syslog
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+  - name: printk
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: pr_info
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: pr_err
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: pr_warn
+    danger_location:
+      type: arg
+      index: 0
+      role: format
+  - name: dev_info
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+  - name: dev_err
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+  - name: dev_warn
+    danger_location:
+      type: arg
+      index: 1
+      role: format
+- id: sink_allocation_size
+  rule_pack: core_memory
+  cwe:
+  - CWE-190
+  - CWE-680
+  - CWE-789
+  - CWE-131
+  danger_kind: allocation_size
+  required_value_kinds:
+  - length_value
+  - size_value
+  - external_integer
+  - param_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: malloc
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+  - name: calloc
+    danger_location:
+      type: derived_expression
+      expression: arg0 * arg1
+      role: size
+  - name: realloc
+    danger_location:
+      type: arg
+      index: 1
+      role: size
+  - name: reallocarray
+    danger_location:
+      type: derived_expression
+      expression: arg1 * arg2
+      role: size
+  - name: alloca
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+  - name: kmalloc
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+  - name: kzalloc
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+  - name: kcalloc
+    danger_location:
+      type: derived_expression
+      expression: arg0 * arg1
+      role: size
+  - name: kmalloc_array
+    danger_location:
+      type: derived_expression
+      expression: arg0 * arg1
+      role: size
+  - name: vmalloc
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+  - name: kvmalloc
+    danger_location:
+      type: arg
+      index: 0
+      role: size
+- id: sink_command_exec
+  rule_pack: injection
+  cwe:
+  - CWE-78
+  - CWE-77
+  danger_kind: command_injection
+  required_value_kinds:
+  - command_string
+  - external_string
+  - param_value
+  - global_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: system
+    danger_location:
+      type: arg
+      index: 0
+      role: command
+  - name: popen
+    danger_location:
+      type: arg
+      index: 0
+      role: command
+  - name: execl
+    danger_location:
+      type: arg
+      index: 0
+      role: path_or_file
+  - name: execlp
+    danger_location:
+      type: arg
+      index: 0
+      role: file
+  - name: execle
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: execv
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: execvp
+    danger_location:
+      type: arg
+      index: 0
+      role: file
+  - name: execvpe
+    danger_location:
+      type: arg
+      index: 0
+      role: file
+  - name: execve
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: posix_spawn
+    danger_location:
+      type: arg
+      index: 1
+      role: path
+  - name: posix_spawnp
+    danger_location:
+      type: arg
+      index: 1
+      role: file
+- id: sink_path_operation
+  rule_pack: injection
+  cwe:
+  - CWE-22
+  - CWE-73
+  danger_kind: path_traversal
+  required_value_kinds:
+  - path_string
+  - external_string
+  - param_value
+  - global_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: open
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: openat
+    danger_location:
+      type: arg
+      index: 1
+      role: path
+  - name: fopen
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: freopen
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: creat
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: opendir
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: unlink
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: unlinkat
+    danger_location:
+      type: arg
+      index: 1
+      role: path
+  - name: rename
+    danger_location:
+      type: arg
+      index:
+      - 0
+      - 1
+      role: path
+  - name: chmod
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: chown
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: mkdir
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: symlink
+    danger_location:
+      type: arg
+      index:
+      - 0
+      - 1
+      role: path
+  - name: link
+    danger_location:
+      type: arg
+      index:
+      - 0
+      - 1
+      role: path
+  - name: truncate
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  - name: access
+    danger_location:
+      type: arg
+      index: 0
+      role: path
+  # NOTE: realpath / canonicalize_file_name moved to anchors/sanitizers.yaml
+  # under id `san_path_canonicalize` (preserves_taint: false).
+- id: sink_sql_query
+  rule_pack: injection
+  cwe:
+  - CWE-89
+  danger_kind: sql_injection
+  required_value_kinds:
+  - sql_string
+  - external_string
+  - param_value
+  - global_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: mysql_query
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: mysql_real_query
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: sqlite3_exec
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: sqlite3_prepare
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: sqlite3_prepare_v2
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: PQexec
+    danger_location:
+      type: arg
+      index: 1
+      role: sql
+  - name: PQexecParams
+    danger_location:
+      type: arg
+      index: 1
+      role: sql

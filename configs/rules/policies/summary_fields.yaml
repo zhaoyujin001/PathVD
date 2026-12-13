@@ -1,0 +1,31 @@
+summary_fields:
+  caller_evidence:
+  - source_api_or_structural_source
+  - source_object
+  - path_to_target_actual_arg
+  - actual_to_formal_binding
+  - pre_call_guard
+  - missing_or_weak_check
+  - error_path_context
+  callee_evidence:
+  - target_actual_arg
+  - callee_formal
+  - path_to_sink
+  - sink_api_or_structural_sink
+  - sink_danger_location
+  - guard_around_sink
+  - side_effect_or_return_effect
+  target_evidence:
+  - target_param_or_local
+  - internal_transform
+  - target_internal_sink
+  - callee_callsite
+  - guard_or_missing_guard
+  - source_sink_relation
+  deep_path_summary:
+  - source_endpoint_code
+  - sink_endpoint_code
+  - binding_chain
+  - transform_chain
+  - guard_facts
+  - omitted_wrapper_count

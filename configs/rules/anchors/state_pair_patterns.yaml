@@ -1,0 +1,35 @@
+state_pair_patterns:
+- id: pattern_use_after_free
+  cwe:
+  - CWE-416
+  from_event: free
+  to_event: use
+  require_same_object: true
+  require_order: true
+  query_mode: state_event
+- id: pattern_double_free
+  cwe:
+  - CWE-415
+  from_event: free
+  to_event: free
+  require_same_object: true
+  require_order: true
+  query_mode: state_event
+- id: pattern_invalid_unlock
+  cwe:
+  - CWE-832
+  - CWE-833
+  event: unlock
+  required_previous_state: lock
+  require_same_object: true
+  query_mode: state_event
+- id: pattern_refcount_misuse
+  cwe:
+  - CWE-416
+  - CWE-911
+  - CWE-672
+  from_event: ref_dec
+  to_event: use
+  require_same_object: true
+  require_order: true
+  query_mode: state_event

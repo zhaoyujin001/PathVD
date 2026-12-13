@@ -1,0 +1,59 @@
+schema:
+  index_base: 0
+  query_modes:
+    dataflow: value reaches sink danger location
+    nullness: may-null/error pointer reaches dereference/use
+    structural: operator/syntax-level anchor
+    state_event: state-changing event pair
+    standalone_api: API use itself is suspicious
+  location_types:
+  - return
+  - arg
+  - arg_pointee
+  - all_pointer_args
+  - arg_field_pointee
+  - derived_expression
+  - structural_operand
+  - none
+  confidence_levels:
+  - high
+  - medium
+  - low
+  # How rule fields like `apis[].name` and `joern_match.call_names` are
+  # matched against Joern CPG nodes. Indexer must follow these defaults
+  # unless an individual entry overrides them via `match_via`.
+  joern_node_matching:
+    default_call_field: name              # cpg.call.name(<value>)
+    use_exact_match: true                 # use nameExact, not regex
+    method_full_name_field: methodFullName  # for C++ overloads
+    match_via_modes:
+      plain: cpg.call.nameExact(name)
+      joern_operator: cpg.call.nameExact("<operator>...")
+      cxx_operator: cpg.call.nameExact("<operator>...") for C++ delete/new
+      cxx_overload: cpg.call.methodFullName matches mangled overload prefix
+      regex: cpg.call.name(name).filter(_.matches(regex))
+  value_kinds:
+  - external_bytes
+  - external_buffer
+  - external_string
+  - external_integer
+  - packet_field
+  - length_value
+  - size_value
+  - index_value
+  - path_string
+  - command_string
+  - format_string
+  - sql_string
+  - may_null_pointer
+  - error_pointer
+  - allocated_object
+  - freed_object
+  - lock_object
+  - refcounted_object
+  - resource_handle
+  - socket_handle
+  - weak_random_value
+  - weak_seed
+  - param_value
+  - global_value

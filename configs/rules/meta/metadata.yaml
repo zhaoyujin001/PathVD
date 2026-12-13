@@ -1,0 +1,18 @@
+metadata:
+  name: vuln_anchors_improved
+  version: '0.3'
+  languages:
+  - c
+  - cpp
+  backend: joern_cpg
+  graph_layers:
+  - AST
+  - CFG
+  - CDG
+  - DDG
+  - PDG
+  - CG
+  scope: 'This file is not a full SAST rule system. It identifies source/sink/transform/ structural/state anchors and provides
+    policies for target-centered source-to-sink path search, deduplication, slicing, and evidence-summary generation.
+
+    '

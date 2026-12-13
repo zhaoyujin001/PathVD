@@ -1,0 +1,427 @@
+# FROZEN, DISABLED CANDIDATE.
+#
+# This file is intentionally absent from configs/rules/index.yaml. Freezing
+# fixes the selected rule semantics for review; it does not enable the rules.
+
+candidate_metadata:
+  version: v2_candidate_1
+  status: frozen_disabled_candidate
+  enabled: false
+  source_draft: policies/pairing_rules_v2_draft.yaml
+  selection_basis: external rule semantics and manual compatibility review
+  freeze_policy:
+  - do not add or modify rules after inspecting BigVul or Devign test vulnerabilities
+  - a matched pair is candidate evidence, not a vulnerability label
+  - no CWE, CVE, or vulnerable label is used to select a rule
+  - target relevance is required before a pair enters path search
+  - guards and sanitizers remain evidence and do not invalidate a dependency pair
+
+activation_groups:
+  currently_available:
+    description: expressible with the current anchor kinds and pairing fields
+    rule_ids:
+    - pair_size_to_memory_extent
+    - pair_index_to_memory_access
+    - pair_string_to_unbounded_copy
+    - pair_string_to_command
+    - pair_string_to_path
+    - pair_string_to_format
+    - pair_string_to_sql
+    - pair_numeric_to_integer_overflow
+    - pair_numeric_to_divisor
+    - pair_maynull_to_deref
+  enable_after_extension:
+    description: selected for the paper-facing rule set but blocked until all listed bindings are implemented
+    rule_ids:
+    - pair_free_to_use
+    - pair_free_to_free
+    - pair_close_to_close
+    - pair_consume_to_use
+    - pair_consume_to_release
+    - pair_close_to_resource_use
+    - pair_return_status_to_caller_guard
+    - pair_return_status_to_propagation
+
+excluded_from_default:
+  supplementary_sensitivity:
+  - pair_numeric_to_type_conversion
+  - pair_refdec_to_use
+  - pair_shared_state_write_to_operation
+  delete_or_replace:
+  - pair_refdec_to_refdec
+  - pair_unlock_to_unlock
+  - pair_lock_to_lock
+  - pair_shared_state_write_to_read
+  notes:
+  - shared-state write-to-read is an evidence-propagation relation, not an endpoint pairing rule
+  - lock misuse requires state-transition analysis rather than unrestricted event pairing
+
+pairing_rules:
+- id: pair_size_to_memory_extent
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - length_value
+  - size_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - memory_copy_size
+  - read_buffer_size
+  - incorrect_size
+  - allocation_size
+  require_target_relation: true
+
+- id: pair_index_to_memory_access
+  query_mode: structural
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - index_value
+  - length_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - oob_access
+  - pointer_arithmetic
+  require_target_relation: true
+
+- id: pair_string_to_unbounded_copy
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - external_buffer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - unbounded_string
+  require_target_relation: true
+
+- id: pair_string_to_command
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - command_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - command_injection
+  require_target_relation: true
+
+- id: pair_string_to_path
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - path_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - path_traversal
+  require_target_relation: true
+
+- id: pair_string_to_format
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - format_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - format_string
+  require_target_relation: true
+
+- id: pair_string_to_sql
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - sql_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - sql_injection
+  require_target_relation: true
+
+- id: pair_numeric_to_integer_overflow
+  query_mode: structural
+  confidence: medium
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - length_value
+  - size_value
+  - index_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - integer_overflow
+  require_target_relation: true
+
+- id: pair_numeric_to_divisor
+  query_mode: structural
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - divide_by_zero
+  require_target_relation: true
+
+- id: pair_maynull_to_deref
+  query_mode: nullness
+  confidence: medium
+  source_kinds:
+  - alloc_may_null
+  - error_may_return
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - may_null_pointer
+  - error_pointer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - null_or_oob_deref
+  require_same_object_or_binding: true
+  require_target_relation: true
+
+- id: pair_free_to_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - free
+  sink_events:
+  - use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_field_extension:
+  - state_object_binding
+
+- id: pair_free_to_free
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - free
+  sink_events:
+  - free
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_field_extension:
+  - state_object_binding
+
+- id: pair_close_to_close
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - close
+  sink_events:
+  - close
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_field_extension:
+  - state_object_binding
+
+- id: pair_consume_to_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - consume
+  sink_events:
+  - use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_consume
+  requires_anchor_field_extension:
+  - state_object_binding
+  - ownership_effect_binding
+
+- id: pair_consume_to_release
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - consume
+  sink_events:
+  - free
+  - consume
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_consume
+  requires_anchor_field_extension:
+  - state_object_binding
+  - ownership_effect_binding
+
+- id: pair_close_to_resource_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - close
+  sink_events:
+  - resource_use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_resource_use
+  requires_anchor_field_extension:
+  - state_object_binding
+
+- id: pair_return_status_to_caller_guard
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - return_status
+  sink_events:
+  - status_guard
+  require_order: true
+  require_target_relation: true
+  require_same_call_context: true
+  requires_anchor_extension:
+  - event_return_status
+  - event_status_guard
+  requires_anchor_field_extension:
+  - callsite_binding
+
+- id: pair_return_status_to_propagation
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - return_status
+  sink_events:
+  - status_propagation
+  require_order: true
+  require_target_relation: true
+  require_same_call_context: true
+  requires_anchor_extension:
+  - event_return_status
+  - event_status_propagation
+  requires_anchor_field_extension:
+  - callsite_binding
+
+required_before_activation:
+  anchor_extensions:
+  - event_consume
+  - event_resource_use
+  - event_return_status
+  - event_status_guard
+  - event_status_propagation
+  anchor_field_extensions:
+  - state_object_binding
+  - callsite_binding
+  - ownership_effect_binding
+  optional_coverage_extensions:
+  - produced_values
+  pairing_schema_extensions:
+  - require_same_call_context
+  - requires_anchor_extension
+  - requires_anchor_field_extension
+  analysis_capabilities:
+  - indirect_call_resolution_for_registered_function_pointers
+  - path_sensitive_ownership_effect_propagation
+  ownership_contracts:
+  - api: dev_queue_xmit
+    effect: consume
+    condition: regardless_of_return_value
+  conditional_wrappers:
+  - skb_do_redirect
+  - dst_output
+
+activation_checks:
+- all 18 rules pass their positive and confounding-negative acceptance cases
+- extension-dependent rules remain disabled until every listed field is populated
+- shared-state reaching definitions are handled by evidence propagation, not endpoint pairing
+- selected rules and API lists are frozen before final dataset evaluation
+- this file is added to no experiment profile until a separate activation review

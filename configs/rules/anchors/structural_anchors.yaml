@@ -1,0 +1,170 @@
+structural_anchors:
+- id: struct_array_index
+  rule_pack: structural
+  cwe:
+  - CWE-787
+  - CWE-125
+  kind: array_usage
+  danger_kind: oob_access
+  query_mode: structural
+  confidence: high
+  joern_match:
+    call_names:
+    - <operator>.indexAccess
+    base_argument: 0
+    index_argument: 1
+  as_sink_when:
+  - index_is_source_controlled
+  - index_derived_from_param_or_external_input
+  - index_lacks_upper_bound_guard
+  as_propagator_when:
+  - array_element_stores_source_value
+  - array_element_flows_to_sink
+  - array_base_passed_to_callee
+  required_value_kinds:
+  - index_value
+  - external_integer
+  - length_value
+  - param_value
+- id: struct_pointer_deref
+  rule_pack: structural
+  cwe:
+  - CWE-476
+  - CWE-416
+  - CWE-787
+  - CWE-125
+  kind: pointer_usage
+  danger_kind: null_or_oob_deref
+  query_mode: structural
+  confidence: high
+  joern_match:
+    call_names:
+    - <operator>.indirection
+    - <operator>.pointerDereference
+    - <operator>.fieldAccess
+    - <operator>.indirectFieldAccess
+    base_argument: 0
+  as_sink_when:
+  - base_may_be_null
+  - base_may_be_error_pointer
+  - base_may_be_freed
+  - base_is_source_controlled_pointer
+  required_value_kinds:
+  - may_null_pointer
+  - error_pointer
+  - freed_object
+  - param_value
+  - global_value
+- id: struct_pointer_arithmetic
+  rule_pack: structural
+  cwe:
+  - CWE-787
+  - CWE-125
+  kind: pointer_usage
+  danger_kind: pointer_arithmetic
+  query_mode: structural
+  confidence: medium
+  joern_match:
+    call_names:
+    - <operator>.addition
+    - <operator>.subtraction
+    condition: one operand or result is pointer-like
+  required_value_kinds:
+  - index_value
+  - length_value
+  - external_integer
+  - param_value
+- id: struct_arithmetic_overflow
+  rule_pack: structural
+  cwe:
+  - CWE-190
+  - CWE-191
+  - CWE-680
+  kind: arithmetic_expression
+  danger_kind: integer_overflow
+  query_mode: structural
+  confidence: medium
+  joern_match:
+    call_names:
+    - <operator>.addition
+    - <operator>.subtraction
+    - <operator>.multiplication
+    - <operator>.shiftLeft
+  type_filter:
+  - size_t
+  - int
+  - unsigned
+  - long
+  - u32
+  - u64
+  - ssize_t
+  - short
+  - ulong
+  as_sink_when:
+  - result_flows_to_alloc_size
+  - result_flows_to_copy_size
+  - result_flows_to_array_index
+  - result_flows_to_pointer_offset
+  - result_flows_to_loop_bound_for_memory_access
+  required_value_kinds:
+  - length_value
+  - size_value
+  - index_value
+  - external_integer
+  - param_value
+- id: struct_division_by_zero
+  rule_pack: structural
+  cwe:
+  - CWE-369
+  kind: arithmetic_expression
+  danger_kind: divide_by_zero
+  query_mode: structural
+  confidence: high
+  joern_match:
+    call_names:
+    - <operator>.division
+    - <operator>.modulo
+    denominator_argument: 1
+  required_value_kinds:
+  - external_integer
+  - param_value
+  - global_value
+- id: struct_unsafe_cast
+  rule_pack: structural
+  cwe:
+  - CWE-704
+  - CWE-843
+  kind: type_cast
+  danger_kind: type_confusion_or_truncation
+  query_mode: structural
+  confidence: low
+  joern_match:
+    call_names:
+    - <operator>.cast
+  as_sink_when:
+  - void_ptr_to_typed_pointer
+  - narrowing_integer_cast_used_as_size_or_index
+  - signedness_changing_cast_used_as_size_or_index
+  - container_of_like_pointer_recovery
+- id: struct_dynamic_format
+  rule_pack: injection
+  cwe:
+  - CWE-134
+  kind: dynamic_format
+  danger_kind: format_string
+  query_mode: structural
+  confidence: medium
+  forms:
+  - printf(non_literal_var)
+  - fprintf(stream, non_literal_var)
+  - sprintf(buf, non_literal_var)
+  - syslog(priority, non_literal_var)
+- id: struct_uncontrolled_recursion
+  rule_pack: structural
+  cwe:
+  - CWE-674
+  kind: recursion
+  danger_kind: stack_exhaustion
+  query_mode: standalone_api
+  confidence: low
+  condition: function calls itself with externally controlled depth or missing base case

@@ -1,0 +1,25 @@
+rule_packs:
+  core_memory:
+    enabled: true
+    description: buffer, pointer, array, allocation, size
+  structural:
+    enabled: true
+    description: SySeVR-style API/array/pointer/arithmetic anchors
+  kernel:
+    enabled: true
+    description: Linux kernel specific APIs
+  injection:
+    enabled: true
+    description: command/path/sql/format sinks
+  lifecycle:
+    enabled: true
+    description: free/use, refcount, close/open, lock/unlock
+  crypto_random:
+    enabled: false
+    description: weak crypto/random; mostly standalone misuse
+  fallback:
+    enabled: true
+    description: formal parameter and global-read fallback
+  experimental_llm:
+    enabled: true
+    description: evidence-gap-aware LLM completion

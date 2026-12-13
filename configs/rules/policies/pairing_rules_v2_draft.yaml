@@ -1,0 +1,668 @@
+# REVIEW-ONLY DRAFT.
+#
+# This file is intentionally absent from configs/rules/index.yaml and is not
+# loaded by any current experiment profile. It refines endpoint compatibility
+# without changing the active v0.3 rule pack.
+
+draft_metadata:
+  status: disabled_review_draft
+  based_on_rule_pack_version: '0.3'
+  purpose: narrower target-conditioned anchor compatibility rules
+  invariants:
+  - repository-wide matching creates candidate anchors only
+  - pairing occurs after target-centered context retrieval
+  - every accepted pair must satisfy target relevance
+  - a_matched_pair_is_candidate_evidence_not_a_vulnerability_label
+  - llm_is_not_used_for_anchor_pairing_or_path_recovery
+  - sanitizers_and_guards_are_preserved_as_evidence
+
+pairing_rules:
+# ---------------------------------------------------------------------------
+# Memory extent, index, and string-flow rules.
+# ---------------------------------------------------------------------------
+- id: pair_size_to_memory_extent
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - length_value
+  - size_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - memory_copy_size
+  - read_buffer_size
+  - incorrect_size
+  - allocation_size
+  require_target_relation: true
+
+- id: pair_index_to_memory_access
+  query_mode: structural
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - index_value
+  - length_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - oob_access
+  - pointer_arithmetic
+  require_target_relation: true
+
+- id: pair_string_to_unbounded_copy
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - external_buffer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - unbounded_string
+  require_target_relation: true
+
+# ---------------------------------------------------------------------------
+# External-effect string rules. They are deliberately separated so that a
+# path string is not automatically compatible with SQL/format/command sinks.
+# ---------------------------------------------------------------------------
+- id: pair_string_to_command
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - command_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - command_injection
+  require_target_relation: true
+
+- id: pair_string_to_path
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - path_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - path_traversal
+  require_target_relation: true
+
+- id: pair_string_to_format
+  query_mode: dataflow
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - format_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - format_string
+  require_target_relation: true
+
+- id: pair_string_to_sql
+  query_mode: dataflow
+  confidence: medium
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_string
+  - sql_string
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - sql_injection
+  require_target_relation: true
+
+# ---------------------------------------------------------------------------
+# Numeric and pointer rules.
+# ---------------------------------------------------------------------------
+- id: pair_numeric_to_integer_overflow
+  query_mode: structural
+  confidence: medium
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - length_value
+  - size_value
+  - index_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - integer_overflow
+  require_target_relation: true
+
+- id: pair_numeric_to_divisor
+  query_mode: structural
+  confidence: high
+  source_kinds:
+  - io_read
+  - file_or_stream_input
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - divide_by_zero
+  require_target_relation: true
+
+- id: pair_numeric_to_type_conversion
+  query_mode: structural
+  confidence: low
+  source_kinds:
+  - parsed_input
+  - user_input
+  - kernel_user_io
+  - protocol_field_read
+  - parser_output
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - external_integer
+  - length_value
+  - size_value
+  - index_value
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - type_confusion_or_truncation
+  require_target_relation: true
+
+- id: pair_maynull_to_deref
+  query_mode: nullness
+  confidence: medium
+  source_kinds:
+  - alloc_may_null
+  - error_may_return
+  - boundary_param
+  - global_read
+  source_value_kinds:
+  - may_null_pointer
+  - error_pointer
+  - param_value
+  - global_value
+  sink_danger_kinds:
+  - null_or_oob_deref
+  require_same_object_or_binding: true
+  require_target_relation: true
+
+# ---------------------------------------------------------------------------
+# Lifetime and ownership rules supported by existing state-event anchors.
+# These rules avoid the Cartesian product in the active v0.3 policy.
+# ---------------------------------------------------------------------------
+- id: pair_free_to_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - free
+  sink_events:
+  - use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+
+- id: pair_free_to_free
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - free
+  sink_events:
+  - free
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+
+- id: pair_refdec_to_use
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - ref_dec
+  sink_events:
+  - use
+  require_same_object: true
+  require_order: true
+  require_state_reasoning: true
+  require_target_relation: true
+
+- id: pair_refdec_to_refdec
+  query_mode: state_event
+  confidence: low
+  source_events:
+  - ref_dec
+  sink_events:
+  - ref_dec
+  require_same_object: true
+  require_order: true
+  require_state_reasoning: true
+  require_target_relation: true
+
+- id: pair_close_to_close
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - close
+  sink_events:
+  - close
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+
+- id: pair_unlock_to_unlock
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - unlock
+  sink_events:
+  - unlock
+  require_same_object: true
+  require_order: true
+  require_state_reasoning: true
+  require_target_relation: true
+
+- id: pair_lock_to_lock
+  query_mode: state_event
+  confidence: low
+  source_events:
+  - lock
+  sink_events:
+  - lock
+  require_same_object: true
+  require_order: true
+  require_state_reasoning: true
+  require_target_relation: true
+
+# ---------------------------------------------------------------------------
+# Rules below are semantically required by the current paper design but cannot
+# be activated until the listed anchor/schema extensions are implemented.
+# ---------------------------------------------------------------------------
+- id: pair_consume_to_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - consume
+  sink_events:
+  - use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_consume
+
+- id: pair_consume_to_release
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - consume
+  sink_events:
+  - free
+  - consume
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_consume
+
+- id: pair_close_to_resource_use
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - close
+  sink_events:
+  - resource_use
+  require_same_object: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_resource_use
+
+- id: pair_return_status_to_caller_guard
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - return_status
+  sink_events:
+  - status_guard
+  require_order: true
+  require_target_relation: true
+  require_same_call_context: true
+  requires_anchor_extension:
+  - event_return_status
+  - event_status_guard
+
+- id: pair_return_status_to_propagation
+  query_mode: state_event
+  confidence: high
+  source_events:
+  - return_status
+  sink_events:
+  - status_propagation
+  require_order: true
+  require_target_relation: true
+  require_same_call_context: true
+  requires_anchor_extension:
+  - event_return_status
+  - event_status_propagation
+
+- id: pair_shared_state_write_to_read
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - shared_state_write
+  sink_events:
+  - shared_state_read
+  require_same_object: true
+  require_same_field: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_shared_state_write
+  - event_shared_state_read
+
+- id: pair_shared_state_write_to_operation
+  query_mode: state_event
+  confidence: medium
+  source_events:
+  - shared_state_write
+  sink_events:
+  - shared_state_use
+  require_same_object: true
+  require_same_field: true
+  require_order: true
+  require_target_relation: true
+  requires_anchor_extension:
+  - event_shared_state_write
+  - event_shared_state_use
+
+required_anchor_extensions:
+- id: event_consume
+  target_file: anchors/state_events.yaml
+  category: memory_lifetime
+  kind: consume
+  object_location: object_argument_defined_by_api
+  purpose: distinguish ownership consumption from explicit deallocation
+  initial_api_migrations:
+  - consume_skb
+  - dev_queue_xmit
+  conditional_wrapper_review:
+  - skb_do_redirect
+  - dst_output
+  review_before_migrating:
+  - dev_kfree_skb
+  - kfree_skb
+
+- id: event_resource_use
+  target_file: anchors/state_events.yaml
+  category: file_resource
+  kind: resource_use
+  object_location: api_specific_handle_argument
+  purpose: detect operations on a handle after close
+  required_api_fields:
+  - name
+  - object_arg
+
+- id: event_return_status
+  target_file: anchors/state_events.yaml
+  category: return_state
+  kind: return_status
+  object_location: call_return_value
+  purpose: track a callee status value into target and caller contexts
+  required_structural_fields:
+  - callsite_id
+  - receiver_or_return_expression
+  - status_type
+
+- id: event_status_guard
+  target_file: anchors/structural_anchors.yaml
+  category: return_state
+  kind: status_guard
+  object_location: structural_operand
+  purpose: identify conditions or switch cases that inspect a tracked status
+  required_structural_fields:
+  - guarded_status_expression
+  - branch_outcome
+
+- id: event_status_propagation
+  target_file: anchors/state_events.yaml
+  category: return_state
+  kind: status_propagation
+  object_location: return_or_assignment
+  purpose: identify assignments and return statements that propagate a status
+  required_structural_fields:
+  - input_status_expression
+  - output_status_expression
+
+- id: event_shared_state_write
+  target_file: anchors/state_events.yaml
+  category: shared_state
+  kind: shared_state_write
+  object_location: base_object_and_field
+  purpose: track writes to globals and object fields across functions
+  required_structural_fields:
+  - base_object
+  - field_path
+  - assigned_value
+
+- id: event_shared_state_read
+  target_file: anchors/state_events.yaml
+  category: shared_state
+  kind: shared_state_read
+  object_location: base_object_and_field
+  purpose: track later reads of the same global or object field
+  required_structural_fields:
+  - base_object
+  - field_path
+  - read_expression
+
+- id: event_shared_state_use
+  target_file: anchors/state_events.yaml
+  category: shared_state
+  kind: shared_state_use
+  object_location: base_object_and_field
+  purpose: connect a shared-state value to a state-dependent operation
+  required_structural_fields:
+  - base_object
+  - field_path
+  - operation
+
+required_anchor_field_extensions:
+- field: produced_values
+  target_files:
+  - anchors/sources.yaml
+  - anchors/producers.yaml
+  scope: apis[]
+  purpose: represent multiple evidence entities produced by one API call
+  required_members:
+  - value_kind
+  - location
+  - semantic_role
+  examples:
+  - api: recv
+    entities:
+    - value_kind: external_buffer
+      location:
+        type: arg_pointee
+        index: 1
+      semantic_role: received_data
+    - value_kind: length_value
+      location:
+        type: return
+      semantic_role: received_length
+
+- field: callsite_binding
+  target_files:
+  - anchors/state_events.yaml
+  - anchors/structural_anchors.yaml
+  scope: generated_anchor_instance
+  purpose: bind a callee return value to its receiver and later caller-side uses
+  required_members:
+  - callsite_id
+  - callee_method_id
+  - return_expression
+  - receiver_or_direct_use_expression
+
+- field: state_object_binding
+  target_files:
+  - anchors/state_events.yaml
+  scope: generated_anchor_instance
+  purpose: preserve object identity across consume, release, and later-use events
+  required_members:
+  - base_object
+  - access_path
+  - alias_set_id
+  - object_generation_id
+
+- field: shared_field_binding
+  target_files:
+  - anchors/state_events.yaml
+  scope: generated_anchor_instance
+  purpose: distinguish accesses to different fields of the same shared object
+  required_members:
+  - base_object
+  - field_path
+  - access_expression
+
+- field: ownership_effect_binding
+  target_files:
+  - anchors/state_events.yaml
+  scope: generated_anchor_instance
+  purpose: propagate conditional consume or release effects through wrappers
+  required_members:
+  - affected_object
+  - effect_kind
+  - effect_condition
+  - originating_callsite
+  - transitive_callee
+
+- field: refcount_release_binding
+  target_files:
+  - anchors/state_events.yaml
+  scope: generated_anchor_instance
+  purpose: distinguish an ordinary decrement from a decrement that releases the object
+  required_members:
+  - counter_object
+  - decrement_result
+  - release_condition
+  - release_callback
+
+required_schema_extensions:
+  value_kinds:
+  - return_status
+  - consumed_object
+  - shared_state_value
+  state_event_kinds:
+  - consume
+  - resource_use
+  - return_status
+  - status_guard
+  - status_propagation
+  - shared_state_write
+  - shared_state_read
+  - shared_state_use
+  pairing_fields:
+  - require_same_call_context
+  - require_same_field
+  - requires_anchor_extension
+  anchor_fields:
+  - produced_values
+  - callsite_binding
+  - state_object_binding
+  - shared_field_binding
+  - ownership_effect_binding
+  - refcount_release_binding
+
+unsupported_missing_event_rules:
+- id: acquire_without_release
+  reason: requires checking the absence of a release on an exit path
+- id: lock_without_unlock
+  reason: requires checking the absence of an unlock on an exit path
+- id: dereference_without_null_check
+  reason: requires path-sensitive absence reasoning over guards
+- id: memory_access_without_bound_check
+  reason: requires path-sensitive absence reasoning over bounds guards
+
+review_checks:
+- every danger_kind exists in sinks.yaml or structural_anchors.yaml
+- every source_kind exists in sources.yaml or producers.yaml
+- every state event exists before its pairing rule is enabled
+- source and sink value kinds are semantically compatible
+- target relevance is checked after pairing and again after path search
+- no rule invokes an llm during anchor matching, pairing, or path recovery
+- new rules are derived from external specifications, not test-set inspection

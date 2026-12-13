@@ -1,0 +1,88 @@
+sanitizers:
+- id: san_path_canonicalize
+  rule_pack: injection
+  cwe:
+  - CWE-22
+  - CWE-73
+  kind: path_canonicalizer
+  preserves_taint: false
+  query_mode: dataflow
+  apis:
+  - name: realpath
+    input: arg0
+    output: return
+    note: |
+      Canonicalizes path; clears traversal-style payloads. Treat as terminator
+      of path_string taint only when the post-canonicalization value is
+      subsequently checked against an allow-list or canonical prefix.
+  - name: canonicalize_file_name
+    input: arg0
+    output: return
+- id: san_string_escape
+  rule_pack: injection
+  cwe:
+  - CWE-78
+  - CWE-89
+  - CWE-79
+  kind: string_escape
+  preserves_taint: false
+  query_mode: dataflow
+  apis:
+  - name: g_shell_quote
+    input: arg0
+    output: return
+  - name: sqlite3_mprintf
+    input: format_argv
+    output: return
+    note: |
+      Only acts as sanitizer when used with %q / %Q format specifiers; default
+      treat as transform unless format string can be statically resolved.
+  - name: PQescapeStringConn
+    input: arg2
+    output: arg_pointee
+    arg_pointee_index: 1
+  - name: mysql_real_escape_string
+    input: arg2
+    output: arg_pointee
+    arg_pointee_index: 1
+- id: san_integer_bound_check
+  rule_pack: structural
+  cwe:
+  - CWE-190
+  - CWE-787
+  - CWE-125
+  kind: bound_check
+  preserves_taint: conditional
+  query_mode: structural
+  joern_match:
+    call_names:
+    - <operator>.lessThan
+    - <operator>.lessEqualsThan
+    - <operator>.greaterThan
+    - <operator>.greaterEqualsThan
+  recognized_as_sanitizer_when:
+  - guards_subsequent_use_of_same_value
+  - establishes_upper_or_lower_bound
+  - is_used_in_conditional_branch_predicate
+- id: san_null_check
+  rule_pack: structural
+  cwe:
+  - CWE-476
+  kind: null_check
+  preserves_taint: conditional
+  query_mode: structural
+  forms:
+  - if (p) ...
+  - if (p != NULL) ...
+  - if (!IS_ERR(p)) ...
+  - if (!IS_ERR_OR_NULL(p)) ...
+  recognized_as_sanitizer_when:
+  - guards_subsequent_dereference_of_same_pointer
+- id: san_size_check
+  rule_pack: structural
+  kind: size_check
+  preserves_taint: conditional
+  query_mode: structural
+  recognized_as_sanitizer_when:
+  - guards_subsequent_copy_or_alloc_size
+  - establishes_size_upper_bound_against_buffer_capacity

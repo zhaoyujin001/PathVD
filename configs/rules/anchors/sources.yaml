@@ -1,0 +1,534 @@
+sources:
+- id: src_net_io
+  rule_pack: core_memory
+  cwe:
+  - CWE-20
+  kind: io_read
+  value_kinds:
+  - external_bytes
+  - external_buffer
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: recv
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: recvfrom
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: recvmsg
+    taint_location:
+      type: arg_field_pointee
+      index: 1
+      field_path: msg_iov[*].iov_base
+  - name: recvmmsg
+    taint_location:
+      type: arg_field_pointee
+      index: 1
+      field_path: mmsghdr[*].msg_hdr.msg_iov[*].iov_base
+  - name: read
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+    conditional: fd may be socket/pipe/device/file
+  - name: pread
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: readv
+    taint_location:
+      type: arg_field_pointee
+      index: 1
+      field_path: iovec[*].iov_base
+  - name: preadv
+    taint_location:
+      type: arg_field_pointee
+      index: 1
+      field_path: iovec[*].iov_base
+  - name: SSL_read
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: SSL_peek
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: BIO_read
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: BIO_gets
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: gnutls_record_recv
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+- id: src_socket_handle
+  rule_pack: core_memory
+  cwe:
+  - CWE-20
+  kind: external_handle
+  value_kinds:
+  - socket_handle
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: accept
+    taint_location:
+      type: return
+    note: handle, not external bytes
+  - name: accept4
+    taint_location:
+      type: return
+    note: handle, not external bytes
+- id: src_file_stream_input
+  rule_pack: core_memory
+  cwe:
+  - CWE-20
+  kind: file_or_stream_input
+  value_kinds:
+  - external_bytes
+  - external_buffer
+  - external_string
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: fread
+    taint_location:
+      type: arg_pointee
+      index: 0
+    size_expr: arg1 * arg2
+  - name: fgets
+    taint_location:
+      type: arg_pointee
+      index: 0
+    size_arg: 1
+  - name: gets
+    taint_location:
+      type: arg_pointee
+      index: 0
+    note: also dangerous sink
+  - name: getline
+    taint_location:
+      type: arg_pointee
+      index: 0
+  - name: getdelim
+    taint_location:
+      type: arg_pointee
+      index: 0
+  - name: fgetws
+    taint_location:
+      type: arg_pointee
+      index: 0
+  - name: getc
+    taint_location:
+      type: return
+    value_kinds:
+    - external_integer
+  - name: getc_unlocked
+    taint_location:
+      type: return
+    value_kinds:
+    - external_integer
+  - name: fgetc
+    taint_location:
+      type: return
+    value_kinds:
+    - external_integer
+  - name: fgetc_unlocked
+    taint_location:
+      type: return
+    value_kinds:
+    - external_integer
+  - name: fgetwc
+    taint_location:
+      type: return
+    value_kinds:
+    - external_integer
+  - name: mmap
+    taint_location:
+      type: return
+    conditional: MAP_SHARED on file fd
+- id: src_scanf_family
+  rule_pack: core_memory
+  cwe:
+  - CWE-20
+  kind: parsed_input
+  value_kinds:
+  - external_string
+  - external_integer
+  - length_value
+  - index_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: scanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 0
+  - name: vscanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 0
+  - name: fscanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 1
+  - name: vfscanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 1
+  - name: sscanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 1
+  - name: vsscanf
+    taint_location:
+      type: all_pointer_args
+      after_format_index: 1
+- id: src_user_env_apis
+  rule_pack: injection
+  cwe:
+  - CWE-20
+  kind: user_input
+  value_kinds:
+  - external_string
+  - path_string
+  - command_string
+  - format_string
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: getenv
+    taint_location:
+      type: return
+  - name: secure_getenv
+    taint_location:
+      type: return
+  - name: getopt
+    taint_location:
+      type: return
+  - name: getopt_long
+    taint_location:
+      type: return
+  - name: getopt_long_only
+    taint_location:
+      type: return
+  - name: readline
+    taint_location:
+      type: return
+  - name: getpass
+    taint_location:
+      type: return
+- id: src_user_cli_structural
+  rule_pack: injection
+  cwe:
+  - CWE-20
+  kind: user_input
+  confidence: high
+  query_mode: structural
+  structural:
+  - pattern: argv[i]
+    taint_location:
+      type: structural_operand
+    value_kinds:
+    - external_string
+    - path_string
+    - command_string
+  - pattern: optarg
+    taint_location:
+      type: structural_operand
+    value_kinds:
+    - external_string
+    - path_string
+    - command_string
+  - pattern: environ
+    taint_location:
+      type: structural_operand
+    value_kinds:
+    - external_string
+- id: src_kernel_user_boundary
+  rule_pack: kernel
+  cwe:
+  - CWE-20
+  kind: kernel_user_io
+  value_kinds:
+  - external_bytes
+  - external_buffer
+  - external_string
+  - external_integer
+  - length_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: copy_from_user
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 1
+    size_arg: 2
+  - name: __copy_from_user
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 1
+    size_arg: 2
+  - name: get_user
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 1
+  - name: __get_user
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 1
+  - name: strncpy_from_user
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 1
+    size_arg: 2
+  - name: strnlen_user
+    taint_location:
+      type: return
+    source_arg: 0
+    value_kinds:
+    - length_value
+  - name: vfs_read
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: kernel_read
+    taint_location:
+      type: arg_pointee
+      index: 1
+    size_arg: 2
+  - name: simple_read_from_buffer
+    taint_location:
+      type: arg_pointee
+      index: 0
+    source_arg: 3
+  - name: import_iovec
+    taint_location:
+      type: arg_pointee
+      index: 1
+  - name: import_single_range
+    taint_location:
+      type: arg_pointee
+      index: 1
+- id: src_protocol_field
+  rule_pack: kernel
+  cwe:
+  - CWE-20
+  kind: protocol_field_read
+  value_kinds:
+  - packet_field
+  - external_integer
+  - length_value
+  - index_value
+  confidence: medium
+  query_mode: dataflow
+  apis:
+  - name: nla_get_u8
+    taint_location:
+      type: return
+  - name: nla_get_u16
+    taint_location:
+      type: return
+  - name: nla_get_u32
+    taint_location:
+      type: return
+  - name: nla_get_u64
+    taint_location:
+      type: return
+  - name: nla_data
+    taint_location:
+      type: return
+    value_kinds:
+    - external_buffer
+    - packet_field
+  - name: nla_len
+    taint_location:
+      type: return
+    value_kinds:
+    - length_value
+  - name: nlmsg_data
+    taint_location:
+      type: return
+  - name: genlmsg_data
+    taint_location:
+      type: return
+  - name: skb_pull
+    taint_location:
+      type: return
+  - name: skb_pull_inline
+    taint_location:
+      type: return
+  - name: skb_header_pointer
+    taint_location:
+      type: return
+  - name: skb_transport_header
+    taint_location:
+      type: return
+  - name: skb_network_header
+    taint_location:
+      type: return
+  - name: pskb_pull
+    taint_location:
+      type: return
+  - name: skb_copy_bits
+    taint_location:
+      type: arg_pointee
+      index: 2
+- id: src_packet_extract_macros
+  rule_pack: core_memory
+  cwe:
+  - CWE-20
+  - CWE-125
+  kind: protocol_field_read
+  value_kinds:
+  - packet_field
+  - external_integer
+  - length_value
+  - index_value
+  confidence: high
+  query_mode: dataflow
+  apis:
+  - name: EXTRACT_8BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_16BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_24BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_32BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_40BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_48BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_56BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_64BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LE_8BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LE_16BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LE_24BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LE_32BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LE_64BITS
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_SHORT
+    taint_location:
+      type: return
+    source_arg: 0
+  - name: EXTRACT_LONG
+    taint_location:
+      type: return
+    source_arg: 0
+- id: src_parser_output
+  rule_pack: fallback
+  cwe:
+  - CWE-20
+  kind: parser_output
+  value_kinds:
+  - external_string
+  - external_integer
+  - length_value
+  - index_value
+  - packet_field
+  confidence: low
+  query_mode: dataflow
+  name_regex:
+  - .*parse.*
+  - .*decode.*
+  - .*deserialize.*
+  - .*unpack.*
+  - .*extract.*
+  promote_if:
+  - result_reaches_target_related_sink
+  - output_argument_reaches_target_boundary
+  - function_reads_external_buffer
+- id: src_formal_param
+  rule_pack: fallback
+  cwe:
+  - CWE-20
+  kind: boundary_param
+  value_kinds:
+  - param_value
+  confidence: low
+  query_mode: dataflow
+  rule: formal_param_match
+  type_filter:
+  - pointer
+  - integer
+  - size_t
+  - ssize_t
+  - struct
+  - array
+  promote_if:
+  - function_is_exported_or_entry
+  - caller_argument_originates_from_known_source
+  - parameter_reaches_sink
+  - parameter_crosses_target_boundary
+- id: src_global_read
+  rule_pack: fallback
+  kind: global_read
+  value_kinds:
+  - global_value
+  confidence: low
+  query_mode: dataflow
+  rule: global_read
+  exclude_name_regex:
+  - LOG_.*
+  - DEBUG_.*
+  - TRACE_.*
+  - .*debug.*
+  - .*trace.*
+  promote_if:
+  - global_reaches_sink
+  - global_controls_sink
+  - global_written_by_caller_or_callee

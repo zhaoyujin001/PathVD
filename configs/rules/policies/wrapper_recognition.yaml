@@ -1,0 +1,74 @@
+wrapper_recognition:
+  # Identifies functions that are essentially "thin wrappers" around another
+  # call: limited body, parameter forwarding, optional return pass-through.
+  # Used for two purposes:
+  #   1. dedup_policy.wrapper_chain_collapse: collapse N-hop wrapper segments
+  #      into binding-chain + transform-chain summary.
+  #   2. Phase 0 step 0.5 (optional): pre-compute wrapper_summaries.json so
+  #      Phase 3 path search can skip walking through obvious forwarders.
+
+  # ---- A function qualifies as a wrapper if it satisfies ALL "must" rules
+  #      and at least one of the "any" rules. ----
+  forwarding_pattern:
+    must:
+    - body_loc_max: 8                  # body lines (excl. signature/braces)
+    - body_call_count_max: 2           # at most 2 calls (1 main + maybe 1 helper like log)
+    - has_no_loop: true                # no for/while/do-while
+    - has_no_branch_or_only_error_branch: true
+    - returns_value_of_inner_call_or_void: true
+    any:
+    - all_params_passed_through_to_inner_call_unchanged
+    - some_params_passed_through_with_simple_transform_only
+    - inner_call_is_known_anchor_api    # e.g. wraps memcpy / kmalloc directly
+
+  # ---- Transforms allowed inside a wrapper without disqualifying it ----
+  allowed_inner_transforms:
+  - <operator>.cast
+  - <operator>.fieldAccess
+  - <operator>.indirectFieldAccess
+  - <operator>.indirection
+  - <operator>.addressOf
+  - byte_order_conv         # see anchors/transforms.yaml trans_byte_order_conv
+  - integer_arithmetic_with_constant_only
+
+  # ---- What to record per recognized wrapper ----
+  wrapper_record:
+    fields:
+    - wrapper_function_id              # method full name
+    - wrapper_file
+    - wrapper_line_range
+    - inner_call_callee
+    - param_to_inner_arg_map           # e.g. {0: 1, 1: 2, 2: 0}
+    - return_passthrough               # bool
+    - inner_call_anchor_ids            # if inner call hits any anchor
+    - guard_facts                      # any precondition checks before inner call
+    - confidence                       # high if all params pass-through, else medium
+
+  # ---- How wrappers are used downstream ----
+  consumption:
+    in_path_search:
+      treatment: collapsible_node
+      preserve:
+      - actual_to_inner_formal_binding
+      - return_to_caller_binding
+      - guard_facts
+    in_evidence_summary:
+      mention_format: |
+        wrapper-chain: {wrapper_function_id} -> {inner_call_callee}
+        (collapsed; binding {param_to_inner_arg_map})
+      omit_if:
+      - identical_to_pure_passthrough_already_visible_in_other_summary
+
+  # ---- Counter-rules: do NOT collapse if any of these is true ----
+  do_not_collapse_if:
+  - wrapper_introduces_sanitizer
+  - wrapper_introduces_state_event_pair_endpoint
+  - wrapper_contains_loop_or_branch_with_data_dependence
+  - wrapper_modifies_global_or_param_pointee_with_external_value
+  - wrapper_is_target_function_itself
+
+  # ---- Confidence policy ----
+  confidence_policy:
+    high: all_params_pass_through_unchanged AND inner_call_is_known_anchor
+    medium: some_params_pass_through_with_simple_transform OR inner_call_is_unknown_callee
+    low: structural_match_but_inner_callee_unresolved

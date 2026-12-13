@@ -1,0 +1,30 @@
+dedup_policy:
+  exact_path:
+    key:
+    - source_id
+    - sink_id
+    - ordered_statement_ids
+  same_evidence_group:
+    key:
+    - source_object_id
+    - sink_function
+    - sink_danger_location
+    - target_boundary_param
+  subset_path:
+    prefer: shorter_path
+    preserve_extra_nodes:
+    - guard
+    - sanitizer_candidate
+    - actual_formal_binding
+    - return_binding
+    - error_cleanup_path
+    - final_sink_endpoint
+  wrapper_chain_collapse:
+    enabled: true
+    collapse_if: only_argument_forwarding_or_simple_transform
+    preserve:
+    - first_callsite
+    - final_sink
+    - binding_chain
+    - transform_chain
+    - guard_facts

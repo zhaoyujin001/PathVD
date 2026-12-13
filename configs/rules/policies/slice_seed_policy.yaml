@@ -1,0 +1,40 @@
+slice_seed_policy:
+  seed_nodes:
+  - source_node
+  - sink_danger_location
+  - source_to_sink_path_nodes
+  add_interactors:
+    strong:
+    - actual_formal_binding
+    - return_receiver_binding
+    - sink_argument_definition
+    - source_object_definition
+    - control_condition_of_sink
+    - control_condition_of_callsite
+    - sanitizer_or_guard
+    - error_cleanup_label
+    - state_event_same_object
+    weak:
+    - same_statement_identifier
+    - constants_in_guard
+    - temporary_variable_on_path
+    - simple_cast
+    discard:
+    - logging_only
+    - debug_only
+    - statistics_only
+    - formatting_only_without_dependency
+  slicing:
+    main_direction: backward
+    optional_forward_for:
+    - state_event
+    - return_value_use
+    - callee_side_effect
+    max_slice_lines:
+      caller: 20
+      target_extra: 40
+      callee: 20
+      deep_endpoint: 8
+    preserve_syntax_validity: true
+    map_to_statement_level: true
+    merge_adjacent_lines: true

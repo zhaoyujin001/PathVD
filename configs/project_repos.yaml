@@ -1,0 +1,50 @@
+# Curated project name -> git URL mapping for BigVul.
+# These take priority over codeLink parsing.
+# Prefer GitHub mirrors when available (faster, more proxy-friendly).
+# Add new entries here whenever scripts/build_cpg.py logs a missing project.
+
+samba:           https://github.com/samba-team/samba.git
+linux:           https://github.com/torvalds/linux.git
+chromium:        https://chromium.googlesource.com/chromium/src.git
+FFmpeg:          https://github.com/FFmpeg/FFmpeg.git
+qemu:            https://github.com/qemu/qemu.git
+openssl:         https://github.com/openssl/openssl.git
+ImageMagick:     https://github.com/ImageMagick/ImageMagick.git
+php-src:         https://github.com/php/php-src.git
+wireshark:       https://github.com/wireshark/wireshark.git
+tcpdump:         https://github.com/the-tcpdump-group/tcpdump.git
+libpng:          https://github.com/glennrp/libpng.git
+mruby:           https://github.com/mruby/mruby.git
+nginx:           https://github.com/nginx/nginx.git
+vim:             https://github.com/vim/vim.git
+libxml2:         https://github.com/GNOME/libxml2.git
+libxslt:         https://github.com/GNOME/libxslt.git
+expat:           https://github.com/libexpat/libexpat.git
+krb5:            https://github.com/krb5/krb5.git
+curl:            https://github.com/curl/curl.git
+libsndfile:      https://github.com/libsndfile/libsndfile.git
+tinyxml2:        https://github.com/leethomason/tinyxml2.git
+freetype:        https://github.com/freetype/freetype.git
+binutils-gdb:    https://sourceware.org/git/binutils-gdb.git
+libtiff:         https://gitlab.com/libtiff/libtiff.git
+radare2:         https://github.com/radareorg/radare2.git
+ghostscript:     https://github.com/ArtifexSoftware/ghostpdl.git
+poppler:         https://gitlab.freedesktop.org/poppler/poppler.git
+exiv2:           https://github.com/Exiv2/exiv2.git
+gpac:            https://github.com/gpac/gpac.git
+graphicsmagick:  https://github.com/GraphicsMagick/GraphicsMagick.git
+
+# --- Top BigVul projects added after dataset inspection ---------------------
+# BigVul uses "Chrome" rather than "chromium" for the project label.
+Chrome:          https://chromium.googlesource.com/chromium/src.git
+# BigVul "php" rows actually live under php-src.
+php:             https://github.com/php/php-src.git
+# BigVul uses "libexpat" rather than "expat" for the project label.
+libexpat:        https://github.com/libexpat/libexpat.git
+xserver:         https://gitlab.freedesktop.org/xorg/xserver.git
+ovs:             https://github.com/openvswitch/ovs.git
+OpenSC:          https://github.com/OpenSC/OpenSC.git
+jasper:          https://github.com/jasper-software/jasper.git
+# NOTE: "Android" and "savannah" are NOT single repos. Their samples must
+# fall back to `codeLink` parsing; rows whose codeLink can't be parsed will
+# be logged in failed.jsonl with reason 'url_unresolved'.

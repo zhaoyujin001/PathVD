@@ -1,0 +1,193 @@
+state_events:
+  memory_lifetime:
+  - id: event_alloc
+    rule_pack: lifecycle
+    kind: alloc
+    object_location: return
+    apis:
+    - name: malloc
+    - name: calloc
+    - name: realloc
+    - name: kmalloc
+    - name: kzalloc
+    - name: kcalloc
+    - name: vmalloc
+    - name: alloc_pages
+    - name: alloc_skb
+    - name: <operator>.new
+      match_via: cxx_operator
+    - name: <operator>.new[]
+      match_via: cxx_operator
+    - name: operator new
+      match_via: cxx_overload
+    - name: operator new[]
+      match_via: cxx_overload
+  - id: event_free
+    rule_pack: lifecycle
+    kind: free
+    object_location: arg0
+    cwe:
+    - CWE-415
+    - CWE-416
+    - CWE-401
+    apis:
+    - name: free
+      object_arg: 0
+    - name: kfree
+      object_arg: 0
+    - name: kvfree
+      object_arg: 0
+    - name: kzfree
+      object_arg: 0
+    - name: vfree
+      object_arg: 0
+    - name: kmem_cache_free
+      object_arg: 1
+    - name: free_page
+      object_arg: 0
+    - name: free_pages
+      object_arg: 0
+    - name: __free_pages
+      object_arg: 0
+    - name: kfree_skb
+      object_arg: 0
+    - name: consume_skb
+      object_arg: 0
+    - name: dev_kfree_skb
+      object_arg: 0
+    - name: g_free
+      object_arg: 0
+    - name: g_object_unref
+      object_arg: 0
+    - name: delete
+      object_arg: 0
+      match_via: cxx_operator
+    - name: delete[]
+      object_arg: 0
+      match_via: cxx_operator
+    - name: operator delete
+      object_arg: 0
+      match_via: cxx_overload
+  - id: event_use
+    rule_pack: lifecycle
+    kind: use
+    object_location: base_object
+    structural_operators:
+    - <operator>.indirection
+    - <operator>.pointerDereference
+    - <operator>.fieldAccess
+    - <operator>.indirectFieldAccess
+    - <operator>.indexAccess
+  refcount:
+  - id: event_ref_inc
+    rule_pack: lifecycle
+    kind: ref_inc
+    object_location: arg0
+    apis:
+    - refcount_inc
+    - atomic_inc
+    - kref_get
+  - id: event_ref_dec
+    rule_pack: lifecycle
+    kind: ref_dec
+    object_location: arg0
+    cwe:
+    - CWE-416
+    - CWE-911
+    - CWE-672
+    apis:
+    - refcount_dec
+    - refcount_dec_and_test
+    - atomic_dec
+    - atomic_dec_and_test
+    - kref_put
+    - put_device
+    - put_page
+    - kobject_put
+    - module_put
+    - dput
+    - fput
+    - mntput
+    - sock_put
+    - pci_dev_put
+    - of_node_put
+    - usb_put_dev
+  lock_state:
+  - id: event_lock
+    rule_pack: lifecycle
+    kind: lock
+    object_location: arg0
+    cwe:
+    - CWE-667
+    - CWE-362
+    apis:
+    - pthread_mutex_lock
+    - pthread_mutex_trylock
+    - pthread_rwlock_rdlock
+    - pthread_rwlock_wrlock
+    - pthread_spin_lock
+    - spin_lock
+    - spin_lock_bh
+    - spin_lock_irq
+    - spin_lock_irqsave
+    - spin_trylock
+    - read_lock
+    - write_lock
+    - mutex_lock
+    - mutex_trylock
+    - down
+    - down_read
+    - down_write
+    - rcu_read_lock
+  - id: event_unlock
+    rule_pack: lifecycle
+    kind: unlock
+    object_location: arg0
+    cwe:
+    - CWE-667
+    - CWE-362
+    - CWE-832
+    - CWE-833
+    apis:
+    - pthread_mutex_unlock
+    - pthread_rwlock_unlock
+    - pthread_spin_unlock
+    - spin_unlock
+    - spin_unlock_bh
+    - spin_unlock_irq
+    - spin_unlock_irqrestore
+    - read_unlock
+    - write_unlock
+    - mutex_unlock
+    - rcu_read_unlock
+    - up
+    - up_read
+    - up_write
+  file_resource:
+  - id: event_open
+    rule_pack: lifecycle
+    kind: open
+    object_location: return
+    apis:
+    - open
+    - openat
+    - fopen
+    - freopen
+    - creat
+    - opendir
+  - id: event_close
+    rule_pack: lifecycle
+    kind: close
+    object_location: arg0
+    cwe:
+    - CWE-404
+    - CWE-416
+    apis:
+    - close
+    - fclose
+    - closedir
+    - pclose
+    - kthread_stop
+    - free_irq
+    - device_unregister
+    - misc_deregister

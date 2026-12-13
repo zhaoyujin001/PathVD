@@ -1,0 +1,36 @@
+path_search_policy:
+  engine: joern_cpg
+  main_query: reachableByFlows
+  query_granularity: danger_location
+  do_not_query_to_whole_call_by_default: true
+  allow_edges:
+  - data_dependence
+  - actual_formal_binding
+  - return_receiver_binding
+  - field_access
+  - array_element_flow
+  - transform_propagation
+  - global_def_use
+  control_dependence_usage: context_only
+  control_nodes_added_after_path_search: true
+  max_paths_per_pair: 3
+  max_paths_per_sink: 2
+  max_paths_per_target: 10
+  prefer_shorter_paths: true
+  require_target_relevance: true
+  joern_index_note: Rules use 0-based argument indices; Joern traversal APIs may expose 1-based positions. Convert carefully.
+  path_validation:
+    discard_if:
+    - no_target_relevance
+    - sink_not_danger_location
+    - source_sink_kind_incompatible
+    - path_contains_only_logging_or_debug
+    - path_length_exceeds_budget_without_endpoint_summary
+    record_if_present:
+    - guards
+    - sanitizer_candidates
+    - actual_formal_bindings
+    - return_bindings
+    - transforms
+    - state_events
+    - error_cleanup_paths

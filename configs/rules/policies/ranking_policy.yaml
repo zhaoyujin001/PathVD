@@ -1,0 +1,22 @@
+ranking_policy:
+  priority_order:
+  - path_reaches_danger_location
+  - high_confidence_source
+  - high_severity_sink
+  - path_crosses_target_boundary
+  - missing_or_weak_guard
+  - caller_to_target_or_target_to_callee_evidence
+  - shorter_path
+  - fewer_noise_nodes
+  sink_severity:
+    memory_copy_size: 5
+    oob_access: 5
+    null_or_oob_deref: 5
+    use_after_free: 5
+    command_injection: 5
+    path_traversal: 4
+    format_string: 4
+    allocation_size: 4
+    integer_overflow: 4
+    state_event: 4
+    weak_cryptography: 2

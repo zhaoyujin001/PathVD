@@ -1,0 +1,32 @@
+target_relevance:
+  valid_pair_must_satisfy_one:
+  - source_and_sink_inside_target
+  - source_in_caller_flows_to_target_actual_arg
+  - target_formal_flows_to_target_internal_sink
+  - target_actual_arg_flows_to_callee_sink
+  - source_in_caller_flows_through_target_to_callee_sink
+  - source_or_sink_related_to_target_global
+  - state_event_pair_involves_target_parameter_or_target_object
+  # Two-depth budget model (see framework doc section 8.2).
+  # d_expand: full source-code expansion depth (functions fully sliced).
+  # d_search: semantic path search depth (functions beyond d_expand are
+  #          compressed to endpoint code + binding chain + guard facts).
+  # Constraint: d_search >= d_expand.
+  caller_direction:
+    path_form: caller.source -> target_callsite.actual_arg -> target.formal
+    d_expand: 2
+    d_search: 4
+    deep_path_handling: endpoint_code_plus_binding_chain
+  callee_direction:
+    path_form: target.actual_arg -> callee.formal -> callee.sink
+    d_expand: 3
+    d_search: 5
+    deep_path_handling: target_callsite_plus_final_sink_plus_binding_chain
+  target_direction:
+    path_form: target.param_or_local -> target.internal_sink_or_callee_callsite
+  deep_path_triggers:
+  - path_reaches_d_expand_boundary_but_still_propagates_along_param
+  - sink_outside_d_expand_but_reachable_from_target_within_d_search
+  - source_outside_d_expand_but_reaches_target_callsite_within_d_search
+  - unknown_wrapper_blocks_path_along_target_critical_value
+  - end_to_end_caller_target_callee_chain_exceeds_d_expand
